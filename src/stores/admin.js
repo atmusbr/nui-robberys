@@ -44,6 +44,14 @@ export function setData(data) {
   admin.settings = data?.Settings || {};
 }
 
+export function setModels(models) {
+  admin.models = asArray(models);
+}
+
+export function setSettings(settings) {
+  admin.settings = settings || {};
+}
+
 /** `merge` só nos broadcasts, que trazem payload magro; a resposta do próprio save vem completa. */
 export function upsertPoint(point, merge = false) {
   const index = admin.points.findIndex((entry) => entry.Id === point.Id);

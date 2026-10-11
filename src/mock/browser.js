@@ -299,6 +299,8 @@ if (import.meta.env.DEV && isBrowser()) {
     close: () => send("AdminClose"),
     updatePoint: (point) => send("PointUpdated", clone(point)),
     removePoint: (id) => send("PointRemoved", id),
+    updateModels: (list) => send("ModelsUpdated", clone(list)),
+    updateSettings: (value) => send("SettingsUpdated", clone(value)),
     points: () => open("points"),
     modes: () => open("modes"),
     live: () => open("live"),

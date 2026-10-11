@@ -9,6 +9,8 @@ import { theme } from "@stores/theme";
 import {
   admin,
   setData,
+  setModels,
+  setSettings,
   upsertPoint,
   removePointLocal,
 } from "@stores/admin";
@@ -39,6 +41,8 @@ useNuiEvent("AdminClose", () => {
 // salvou, sem recarregar.
 useNuiEvent("PointUpdated", (point) => upsertPoint(point, true));
 useNuiEvent("PointRemoved", (id) => removePointLocal(id));
+useNuiEvent("ModelsUpdated", (models) => setModels(models));
+useNuiEvent("SettingsUpdated", (settings) => setSettings(settings));
 
 function close() {
   admin.isOpen = false;
