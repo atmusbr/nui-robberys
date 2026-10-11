@@ -8,19 +8,25 @@
 import { computed, reactive, ref, watch } from "vue";
 import fetchNui from "@utils/fetchNui";
 import { notify } from "@stores/notifications";
-import { theme, itemCatalog, getItemName } from "@stores/theme";
+import { theme, itemCatalog, getItemName, getItemImage, getItemDef } from "@stores/theme";
+import { showTooltip, hideTooltip, updateTooltipPosition } from "@stores/tooltip";
 import { admin, upsertMode, removeModeLocal, pushDialog, popDialog } from "@stores/admin";
 import Container from "@components/Container.vue";
 import SearchInput from "@components/SearchInput.vue";
 import Input from "@components/Input.vue";
 import ItemSelect from "@components/ItemSelect.vue";
+import Checkbox from "@components/Checkbox.vue";
+import ActionButton from "@components/ActionButton.vue";
 import Dialog from "@components/Dialog.vue";
+import LootDialog from "@components/LootDialog.vue";
 import Empty from "@components/Empty.vue";
 import AdminTabs from "@components/AdminTabs.vue";
 import Lock from "@icons/Lock.vue";
 import Plus from "@icons/Plus.vue";
 import Trash from "@icons/Trash.vue";
 import Warning from "@icons/Warning.vue";
+import Box from "@icons/Box.vue";
+import Corner from "@icons/Corner.vue";
 
 const newForm = () => ({
   Id: null,
@@ -58,7 +64,14 @@ const deleting = ref(false);
 const showDelete = ref(false);
 const formKey = ref(0);
 
+const showLootDialog = ref(false);
+const editingLootIndex = ref(null);
+const editingLoot = computed(() =>
+  editingLootIndex.value === null ? null : form.Loot[editingLootIndex.value],
+);
+
 watch(showDelete, (value) => (value ? pushDialog() : popDialog()));
+watch(showLootDialog, (value) => (value ? pushDialog() : popDialog()));
 
 const filtered = computed(() => {
   const query = search.value.toLowerCase().trim();
@@ -94,9 +107,62 @@ function cancel() {
   Object.assign(form, newForm());
 }
 
-function addLoot() {
-  form.Loot.push({ Item: "", Chance: 100, Min: 1, Max: 1 });
-  tab.value = "loot";
+function openNewLoot() {
+  editingLootIndex.value = null;
+  showLootDialog.value = true;
+}
+function openEditLoot(index) {
+  editingLootIndex.value = index;
+  showLootDialog.value = true;
+}
+function closeLootDialog() {
+  showLootDialog.value = false;
+  editingLootIndex.value = null;
+}
+function saveLoot(loot) {
+  if (editingLootIndex.value === null) form.Loot.push(loot);
+  else form.Loot.splice(editingLootIndex.value, 1, loot);
+  closeLootDialog();
+}
+function removeLoot(index) {
+  form.Loot.splice(index, 1);
+}
+function onImageError(e) {
+  e.target.style.display = "none";
+}
+
+/** Anel/ícone de raridade no hover da imagem, mesmo tratamento visual de crafting/ModesScreen.vue. */
+const lootRingClass = (item) => {
+  switch (getItemDef(item)?.Rarity) {
+    case "common":
+      return "ring-common/25 bg-common/10";
+    case "rare":
+      return "ring-rare/25 bg-rare/10";
+    case "epic":
+      return "ring-epic/25 bg-epic/10";
+    case "legendary":
+      return "ring-legendary/25 bg-legendary/10";
+    default:
+      return "ring-white/10";
+  }
+};
+const lootIconClass = (item) => {
+  switch (getItemDef(item)?.Rarity) {
+    case "common":
+      return "text-common";
+    case "rare":
+      return "text-rare";
+    case "epic":
+      return "text-epic";
+    case "legendary":
+      return "text-legendary";
+    default:
+      return "text-transparent";
+  }
+};
+
+function onLootImageEnter(e, loot) {
+  showTooltip(e, { key: loot.Item, Amount: loot.Max });
 }
 
 async function save() {
@@ -146,7 +212,7 @@ async function confirmDelete() {
 <template>
   <div class="size-full flex items-stretch gap-10">
     <div class="w-80 min-w-80 flex flex-col gap-4">
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-3 min-w-0">
         <div
           :class="[
             'size-11 min-w-11 rounded-lg flex items-center justify-center ring-1',
@@ -155,7 +221,7 @@ async function confirmDelete() {
         >
           <Lock class="size-5" />
         </div>
-        <div>
+        <div class="min-w-0">
           <h1 class="text-lg font-bold leading-4">TIPOS</h1>
           <span class="text-xs text-white/40 font-bold leading-4">REGRAS DE CADA ROUBO</span>
         </div>
@@ -173,23 +239,23 @@ async function confirmDelete() {
             type="button"
             :disabled="selectedName === mode.Name"
             :class="[
-              'w-full flex items-center gap-3 py-2.5 px-3 rounded-md ring-1 text-left transition-colors',
+              'w-full flex items-center gap-2 py-3 px-4 rounded-md text-left ring-1 transition',
               selectedName === mode.Name
                 ? theme.grayscale
-                  ? 'bg-white/10 ring-white/20'
-                  : 'bg-main/10 ring-main/25'
-                : 'bg-white/5 ring-white/5 hover:bg-white/10',
+                  ? 'bg-white text-from'
+                  : 'bg-main text-mainText'
+                : 'bg-white/5 ring-white/10 hover:bg-white/10',
             ]"
             @click="setForm(mode)"
           >
-            <div class="flex-1 min-w-0">
-              <p class="text-sm truncate">{{ mode.Title || mode.Name }}</p>
-              <p class="text-xs text-white/30">
+            <span class="min-w-0 flex-1 flex flex-col gap-0.5">
+              <span class="truncate">{{ mode.Title || mode.Name }}</span>
+              <span class="text-xs opacity-50">
                 {{ mode.Points }} ponto(s) ·
                 {{ mode.CooldownScope === "Global" ? "recarga global" : "por ponto" }}
-              </p>
-            </div>
-            <span v-if="!mode.Enabled" v-tooltip="'Desativado'" class="size-2 min-w-2 rounded-full bg-red-500" />
+              </span>
+            </span>
+            <span v-if="!mode.Enabled" v-tooltip="'Desativado'" class="size-2 min-w-2 rounded-full bg-red-500 shrink-0" />
           </button>
         </div>
       </div>
@@ -197,22 +263,29 @@ async function confirmDelete() {
       <button
         type="button"
         :class="[
-          'w-full py-3 rounded-md text-sm font-bold transition-colors flex items-center justify-center gap-2',
-          theme.grayscale ? 'bg-white text-from hover:bg-white/90' : 'bg-main text-mainText hover:bg-mainHover',
+          'w-full rounded-md flex items-center justify-center gap-2 transition-colors text-sm font-bold p-3',
+          theme.grayscale ? 'bg-white text-from hover:bg-neutral-300' : 'bg-main text-mainText hover:bg-mainHover',
         ]"
         @click="setForm()"
       >
-        <Plus class="size-4" />Adicionar tipo
+        <Plus class="size-4 min-w-4" />
+        <span>Adicionar</span>
       </button>
     </div>
 
     <section class="flex-1 flex flex-col gap-4 overflow-hidden">
       <div class="flex items-start justify-between gap-4 shrink-0">
-        <div v-if="editing" class="min-w-0">
-          <p class="text-xs uppercase tracking-widest font-bold text-white/40">
+        <div v-if="editing" class="space-y-1 min-w-0">
+          <span
+            :class="[
+              'text-xs uppercase tracking-widest font-bold',
+              theme.grayscale ? 'text-white/40' : 'text-main',
+            ]"
+          >
             {{ form.Id ? "TIPO DE ROUBO" : "NOVO TIPO" }}
-          </p>
-          <h2 class="text-xl font-bold truncate">{{ form.Title || form.Name || "Sem nome" }}</h2>
+          </span>
+          <h2 class="text-2xl font-semibold truncate">{{ form.Title || form.Name || "Editar tipo" }}</h2>
+          <p class="text-white/40 text-sm">Regras de pagamento, recarga e requisitos deste tipo.</p>
         </div>
         <div v-else />
 
@@ -221,19 +294,24 @@ async function confirmDelete() {
 
       <Transition name="fade-fast" mode="out-in">
         <div v-if="editing" :key="formKey" class="flex-1 flex flex-col gap-4 overflow-hidden">
-          <nav class="flex-none flex gap-6 border-b border-white/5 shrink-0">
+          <nav class="flex-none flex gap-6 border-b border-white/5">
             <button
               v-for="entry in tabs"
               :key="entry.key"
               type="button"
               :class="[
-                'relative pb-2 text-sm font-semibold transition-colors flex items-center gap-2',
+                'relative flex items-center gap-2 py-3 text-sm font-bold transition-colors',
                 tab === entry.key ? 'text-white' : 'text-white/40 hover:text-white/70',
               ]"
               @click="tab = entry.key"
             >
               {{ entry.label }}
-              <span v-if="entry.count" class="text-xs py-0.5 px-1.5 rounded bg-white/10">{{ entry.count }}</span>
+              <b
+                v-if="entry.count !== undefined"
+                class="min-w-5 px-1.5 py-0.5 rounded-full bg-white/5 text-xs text-white/50"
+              >
+                {{ entry.count }}
+              </b>
               <span
                 v-if="tab === entry.key"
                 :class="[
@@ -244,9 +322,8 @@ async function confirmDelete() {
             </button>
           </nav>
 
-          <div class="flex-1 overflow-y-auto scrollbar-hide space-y-4 pr-1">
-            <!-- CONFIGURAÇÃO -->
-            <template v-if="tab === 'config'">
+          <div class="flex-1 overflow-hidden overflow-y-auto scrollbar-hide">
+            <div v-if="tab === 'config'" class="space-y-6">
               <div class="grid grid-cols-2 gap-3">
                 <Input v-model="form.Name" label="Identificador" :disabled="!!form.Id" :max="60" />
                 <Input v-model="form.Title" label="Nome exibido" :max="100" />
@@ -303,34 +380,31 @@ async function confirmDelete() {
                 <p class="text-sm font-semibold">Item exigido</p>
                 <ItemSelect v-model="form.NeedItem" :catalog="itemCatalog" label="Item" />
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-2 gap-3 items-center">
                   <Input v-model="form.NeedAmount" label="Quantidade" number step="1" :disabled="!form.NeedItem" />
-                  <label class="flex items-center gap-3 py-3 px-4 rounded-md ring-1 ring-white/5 bg-white/5 cursor-pointer">
-                    <input v-model="form.NeedConsume" type="checkbox" class="size-4" :disabled="!form.NeedItem" />
-                    <span class="text-sm">Consumir</span>
-                  </label>
+                  <Checkbox v-model="form.NeedConsume" label="Consumir ao usar" :disabled="!form.NeedItem" />
                 </div>
               </Container>
 
-              <div class="grid grid-cols-2 gap-3">
-                <label class="flex items-center gap-3 py-3 px-4 rounded-md ring-1 ring-white/5 bg-white/5 cursor-pointer">
-                  <input v-model="form.Enabled" type="checkbox" class="size-4" />
-                  <span class="text-sm">Tipo ativo</span>
-                </label>
-                <label class="flex items-center gap-3 py-3 px-4 rounded-md ring-1 ring-white/5 bg-white/5 cursor-pointer">
-                  <input v-model="form.Explosion" type="checkbox" class="size-4" />
-                  <span class="text-sm">Explosivo</span>
-                </label>
+              <div class="grid grid-cols-2 gap-3 pt-1">
+                <div class="space-y-1.5">
+                  <Checkbox v-model="form.Enabled" label="Tipo ativo" />
+                  <p class="text-xs text-white/40 pl-8 leading-relaxed">
+                    Desativado, os pontos deste tipo somem do mundo — sem perder a configuração.
+                  </p>
+                </div>
+                <div class="space-y-1.5">
+                  <Checkbox v-model="form.Explosion" label="Explosivo" />
+                  <p class="text-xs text-white/40 pl-8 leading-relaxed">
+                    Troca o baú por dinheiro no chão e dispara a explosão para todos os jogadores
+                    próximos.
+                  </p>
+                </div>
               </div>
-
-              <small class="block text-white/40 text-xs px-1">
-                Explosivo troca o baú por dinheiro no chão e dispara a explosão para todos os
-                jogadores próximos.
-              </small>
-            </template>
+            </div>
 
             <!-- PAGAMENTO -->
-            <template v-else-if="tab === 'payment'">
+            <div v-else-if="tab === 'payment'" class="space-y-6">
               <ItemSelect v-model="form.MoneyItem" :catalog="itemCatalog" label="Item de pagamento" />
 
               <div class="grid grid-cols-2 gap-3">
@@ -349,51 +423,55 @@ async function confirmDelete() {
               </small>
 
               <Input v-model="form.Residual" label="Vestígio deixado" :max="64" />
-            </template>
+            </div>
 
             <!-- LOOT -->
-            <template v-else-if="tab === 'loot'">
-              <div class="flex items-center justify-between gap-3">
+            <div v-else-if="tab === 'loot'" class="flex flex-col gap-4 min-h-full">
+              <div class="w-full flex items-center justify-between gap-3 shrink-0">
                 <p class="text-sm text-white/50">
                   Itens sorteados além do dinheiro. A chance é por item, de 1 a 100.
                 </p>
-                <button
-                  type="button"
-                  class="py-2 px-4 rounded-md text-xs font-bold text-white/60 bg-white/5 ring-1 ring-white/10 hover:bg-white/10 hover:text-white transition-colors flex items-center gap-2 shrink-0"
-                  @click="addLoot"
+                <ActionButton type="primary" size="md" :icon="Plus" tooltip="Adicionar item" @click="openNewLoot" />
+              </div>
+
+              <Empty v-if="form.Loot.length === 0" class="flex-1" text="Nenhum item de loot. Só o dinheiro é pago." />
+
+              <div v-else class="grid grid-cols-3 auto-rows-min gap-2">
+                <div
+                  v-for="(entry, index) in form.Loot"
+                  :key="`${entry.Item}-${index}`"
+                  class="flex items-center gap-2 py-3 px-4 rounded-md ring-1 ring-white/5 bg-white/5"
                 >
-                  <Plus class="size-3.5" />Adicionar item
-                </button>
-              </div>
-
-              <Empty v-if="form.Loot.length === 0" text="Nenhum item de loot. Só o dinheiro é pago." />
-
-              <div v-else class="space-y-2">
-                <Container v-for="(entry, index) in form.Loot" :key="index" class="p-3 space-y-3">
-                  <div class="flex items-center gap-3">
-                    <div class="flex-1 min-w-0">
-                      <ItemSelect v-model="entry.Item" :catalog="itemCatalog" compact />
-                    </div>
-                    <button
-                      type="button"
-                      class="size-8 min-w-8 rounded flex items-center justify-center text-red-500 bg-red-500/10 hover:bg-red-500 hover:text-white transition-colors"
-                      @click="form.Loot.splice(index, 1)"
-                    >
-                      <Trash class="size-3.5" />
-                    </button>
+                  <span
+                    :class="[
+                      'relative size-12 min-w-12 rounded-md ring-1 flex items-center justify-center overflow-hidden cursor-pointer transition',
+                      lootRingClass(entry.Item),
+                    ]"
+                    @mouseenter="(e) => onLootImageEnter(e, entry)"
+                    @mouseleave="hideTooltip()"
+                    @mousemove="(e) => updateTooltipPosition(e)"
+                  >
+                    <img
+                      v-if="getItemImage(entry.Item)"
+                      :src="getItemImage(entry.Item)"
+                      class="size-full object-contain p-1"
+                      @error="onImageError"
+                    />
+                    <Box v-else :class="theme.grayscale ? 'text-white size-5' : 'text-main size-5'" />
+                    <Corner :class="['absolute bottom-0 right-0 z-0 size-3 opacity-60', lootIconClass(entry.Item)]" />
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold truncate">{{ getItemName(entry.Item) }}</p>
+                    <p class="text-xs text-white/40">{{ entry.Min }}-{{ entry.Max }} · {{ entry.Chance }}%</p>
                   </div>
-
-                  <div class="grid grid-cols-3 gap-2">
-                    <Input v-model="entry.Chance" label="Chance %" number step="1" compact />
-                    <Input v-model="entry.Min" label="Mín." number step="1" compact />
-                    <Input v-model="entry.Max" label="Máx." number step="1" compact />
-                  </div>
-                </Container>
+                  <ActionButton type="edit" tooltip="Editar item" @click="openEditLoot(index)" />
+                  <ActionButton type="destroy" tooltip="Remover item" @click="removeLoot(index)" />
+                </div>
               </div>
-            </template>
+            </div>
 
             <!-- ANIMAÇÃO -->
-            <template v-else>
+            <div v-else class="space-y-6">
               <div class="grid grid-cols-2 gap-3">
                 <Input v-model="form.AnimDict" label="Dicionário" placeholder="mini@safe_cracking" :max="64" />
                 <Input v-model="form.AnimName" label="Animação" placeholder="dial_turn_anti_fast_1" :max="64" />
@@ -402,24 +480,25 @@ async function confirmDelete() {
               <small class="block text-white/40 text-xs px-1">
                 Deixe os dois vazios para o roubo não ter animação. Um sem o outro não toca nada.
               </small>
-            </template>
+            </div>
           </div>
 
           <div class="flex items-center justify-between gap-2 shrink-0">
             <button
               v-if="form.Id"
               type="button"
-              class="py-2.5 px-5 rounded-md text-sm font-bold text-red-500 bg-red-500/10 ring-1 ring-red-500/20 hover:bg-red-500 hover:text-white transition-colors flex items-center gap-2"
+              class="py-3 px-4 rounded-md flex items-center gap-2 text-sm font-bold ring-1 transition-colors text-red-500 bg-red-500/10 ring-red-500/20 hover:bg-red-500 hover:text-white"
               @click="showDelete = true"
             >
-              <Trash class="size-4" />Excluir
+              <Trash class="size-4 min-w-4" />
+              <span>Excluir</span>
             </button>
             <div v-else />
 
             <div class="flex items-center gap-2">
               <button
                 type="button"
-                class="py-2.5 px-5 rounded-md text-sm font-bold text-white/60 bg-white/5 ring-1 ring-white/10 hover:bg-white/10 transition-colors"
+                class="py-3 px-4 rounded-md flex items-center gap-2 text-sm font-bold ring-1 transition-colors text-white/50 bg-white/5 ring-white/10 hover:bg-white/10 hover:text-white/75"
                 @click="cancel"
               >
                 Cancelar
@@ -428,19 +507,30 @@ async function confirmDelete() {
                 type="button"
                 :disabled="saving"
                 :class="[
-                  'py-2.5 px-8 rounded-md text-sm font-bold transition-colors disabled:opacity-50',
-                  theme.grayscale ? 'bg-white text-from hover:bg-white/90' : 'bg-main text-mainText hover:bg-mainHover',
+                  'py-3 px-4 rounded-md flex items-center gap-2 text-sm font-bold transition disabled:opacity-50',
+                  theme.grayscale ? 'bg-white text-from hover:bg-neutral-300' : 'bg-main text-mainText hover:bg-mainHover',
                 ]"
                 @click="save"
               >
-                {{ saving ? "Salvando..." : "Salvar" }}
+                {{ saving ? "Salvando" : "Salvar" }}
               </button>
             </div>
           </div>
         </div>
 
         <div v-else class="flex-1">
-          <Empty text="Selecione um tipo na lista ou crie um novo." />
+          <Empty text="Selecione um tipo na lista para editar ou crie um novo.">
+            <button
+              :class="[
+                'rounded-md flex items-center justify-center gap-2 transition-colors text-sm font-bold py-2 px-4',
+                theme.grayscale ? 'bg-white text-from hover:bg-neutral-300' : 'bg-main text-mainText hover:bg-mainHover',
+              ]"
+              @click="setForm()"
+            >
+              <Plus class="size-4 min-w-4" />
+              <span>Adicionar</span>
+            </button>
+          </Empty>
         </div>
       </Transition>
     </section>
@@ -459,5 +549,7 @@ async function confirmDelete() {
         nenhum ponto estiver usando este tipo.
       </p>
     </Dialog>
+
+    <LootDialog :show="showLootDialog" :loot="editingLoot" @close="closeLootDialog" @save="saveLoot" />
   </div>
 </template>

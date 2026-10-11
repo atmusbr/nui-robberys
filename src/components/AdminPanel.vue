@@ -82,6 +82,12 @@ useKeyboard("Escape", () => {
               theme.grayscale ? 'text-white opacity-50' : 'text-main',
             ]"
           />
+          <div
+            :class="[
+              'absolute -top-[17.5rem] -left-[15.5rem] w-[60rem] h-[60rem] opacity-20',
+              theme.grayscale ? 'bg-shadow-circle-grayscale' : 'bg-shadow-circle',
+            ]"
+          />
           <Creative
             :class="[
               'absolute -bottom-[14.5rem] -right-[12rem] w-[50rem] h-[50rem] opacity-5',
@@ -98,6 +104,12 @@ useKeyboard("Escape", () => {
             :class="[
               'absolute -bottom-[12.5rem] -right-[5.75rem] w-[36rem] h-[35rem]',
               theme.grayscale ? 'text-white opacity-50' : 'text-main',
+            ]"
+          />
+          <div
+            :class="[
+              'absolute -bottom-[20.5rem] -right-[17.5rem] w-[60rem] h-[60rem] opacity-20',
+              theme.grayscale ? 'bg-shadow-circle-grayscale' : 'bg-shadow-circle',
             ]"
           />
         </div>

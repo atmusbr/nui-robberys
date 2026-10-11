@@ -10,5 +10,6 @@ defineProps({ text: { default: "Nada por aqui" } });
   >
     <NoSignal class="size-10" />
     <p>{{ text }}</p>
+    <slot />
   </div>
 </template>

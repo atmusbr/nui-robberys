@@ -70,7 +70,7 @@ onUnmounted(() => clearInterval(timer));
 <template>
   <div class="size-full flex flex-col gap-5">
     <div class="flex items-start justify-between gap-4 shrink-0">
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-3 min-w-0">
         <div
           :class="[
             'size-11 min-w-11 rounded-lg flex items-center justify-center ring-1',
@@ -79,7 +79,7 @@ onUnmounted(() => clearInterval(timer));
         >
           <Eye class="size-5" />
         </div>
-        <div>
+        <div class="min-w-0">
           <h1 class="text-lg font-bold leading-4">AO VIVO</h1>
           <span class="text-xs text-white/40 font-bold leading-4">ATUALIZA A CADA 5 SEGUNDOS</span>
         </div>

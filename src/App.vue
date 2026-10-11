@@ -9,6 +9,7 @@ import { onMounted } from "vue";
 import registerTheme from "@utils/registerTheme";
 import AdminPanel from "@components/AdminPanel.vue";
 import Toasts from "@components/Toasts.vue";
+import Tooltip from "@components/Tooltip.vue";
 
 onMounted(() => {
   registerTheme({
@@ -31,5 +32,6 @@ onMounted(() => {
   <div class="size-full">
     <AdminPanel />
     <Toasts />
+    <Tooltip />
   </div>
 </template>

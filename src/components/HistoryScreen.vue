@@ -12,14 +12,15 @@ import fetchNui from "@utils/fetchNui";
 import { theme } from "@stores/theme";
 import { admin, modeTitle } from "@stores/admin";
 import Container from "@components/Container.vue";
-import SearchInput from "@components/SearchInput.vue";
-import ModeSelect from "@components/ModeSelect.vue";
+import Dropdown from "@components/Dropdown.vue";
 import Empty from "@components/Empty.vue";
 import AdminTabs from "@components/AdminTabs.vue";
 import Clock from "@icons/Clock.vue";
 import Check from "@icons/Check.vue";
 import Close from "@icons/Close.vue";
 import Spinner from "@icons/Spinner.vue";
+import Search from "@icons/Search.vue";
+import ChevronDown from "@icons/ChevronDown.vue";
 
 const rows = ref([]);
 const loading = ref(true);
@@ -52,6 +53,11 @@ const filtered = computed(() => {
     (row) => !query || row.Name.toLowerCase().includes(query) || String(row.Passport).includes(query),
   );
 });
+
+const sortedModes = computed(() =>
+  [...admin.modes].sort((a, b) => modeTitle(a.Name).localeCompare(modeTitle(b.Name))),
+);
+const selectedModeTitle = computed(() => (modeFilter.value ? modeTitle(modeFilter.value) : "Todos os tipos"));
 
 const totals = computed(() => {
   const done = filtered.value.filter((row) => row.Completed);
@@ -93,7 +99,7 @@ onMounted(load);
 <template>
   <div class="size-full flex flex-col gap-5">
     <div class="flex items-start justify-between gap-4 shrink-0">
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-3 min-w-0">
         <div
           :class="[
             'size-11 min-w-11 rounded-lg flex items-center justify-center ring-1',
@@ -102,7 +108,7 @@ onMounted(load);
         >
           <Clock class="size-5" />
         </div>
-        <div>
+        <div class="min-w-0">
           <h1 class="text-lg font-bold leading-4">HISTÓRICO</h1>
           <span class="text-xs text-white/40 font-bold leading-4">
             {{ totals.count }} REGISTROS · {{ totals.completed }} CONCLUÍDOS · R$
@@ -114,20 +120,89 @@ onMounted(load);
       <AdminTabs />
     </div>
 
-    <div class="flex items-center gap-3 shrink-0">
-      <SearchInput v-model="search" placeholder="Buscar por nome ou passaporte..." class="flex-1" />
-
-      <div class="w-56">
-        <ModeSelect v-model="modeFilter" label="Tipo" placeholder="Todos os tipos" compact />
+    <div class="flex items-center gap-4 shrink-0">
+      <div class="relative flex-1">
+        <Search class="absolute top-1/2 right-4 -translate-y-1/2 size-4 text-white/50 pointer-events-none" />
+        <input
+          v-model="search"
+          type="text"
+          placeholder="Buscar por nome ou passaporte..."
+          :class="[
+            'relative z-10 w-full bg-white/[0.025] ring-1 ring-white/5 rounded-md py-2 pl-4 pr-12 transition',
+            theme.grayscale ? 'focus:ring-white' : 'focus:ring-main',
+          ]"
+        />
       </div>
 
-      <div class="flex items-center gap-1 p-1 rounded-md bg-white/5 ring-1 ring-white/5">
+      <div class="w-56 shrink-0">
+        <Dropdown>
+          <template #trigger="{ isOpen }">
+            <Container
+              :class="[
+                'w-56 flex items-center transition py-2 px-4',
+                isOpen ? (theme.grayscale ? '!ring-white' : '!ring-main') : '',
+              ]"
+            >
+              <p class="flex-1 truncate">{{ selectedModeTitle }}</p>
+              <ChevronDown class="text-white/50 size-4 min-w-4" />
+            </Container>
+          </template>
+          <template #content="{ close }">
+            <div
+              class="bg-from ring-1 p-2 ring-white/5 after:absolute after:top-0 after:left-0 after:w-full after:h-full after:bg-white/[0.025] after:z-0 space-y-0.5 rounded-lg mt-1 max-h-64 overflow-hidden overflow-y-auto scrollbar-hide"
+            >
+              <button
+                type="button"
+                :class="[
+                  'relative z-10 w-full text-left rounded py-1.5 px-3 cursor-pointer ring-1 transition',
+                  !modeFilter
+                    ? theme.grayscale
+                      ? 'bg-white text-from ring-white'
+                      : 'bg-main text-mainText ring-main'
+                    : theme.grayscale
+                      ? 'text-white/50 ring-transparent hover:bg-white/10 hover:ring-white/50 hover:text-white'
+                      : 'text-white/50 ring-transparent hover:bg-main/10 hover:ring-main/50 hover:text-white',
+                ]"
+                @click="
+                  close();
+                  modeFilter = '';
+                "
+              >
+                Todos os tipos
+              </button>
+              <button
+                v-for="mode in sortedModes"
+                :key="mode.Name"
+                type="button"
+                :class="[
+                  'relative z-10 w-full text-left rounded py-1.5 px-3 cursor-pointer ring-1 truncate transition',
+                  modeFilter === mode.Name
+                    ? theme.grayscale
+                      ? 'bg-white text-from ring-white'
+                      : 'bg-main text-mainText ring-main'
+                    : theme.grayscale
+                      ? 'text-white/50 ring-transparent hover:bg-white/10 hover:ring-white/50 hover:text-white'
+                      : 'text-white/50 ring-transparent hover:bg-main/10 hover:ring-main/50 hover:text-white',
+                ]"
+                @click="
+                  close();
+                  modeFilter = mode.Name;
+                "
+              >
+                {{ modeTitle(mode.Name) }}
+              </button>
+            </div>
+          </template>
+        </Dropdown>
+      </div>
+
+      <div class="flex items-center gap-1 p-1 rounded-md bg-white/5 ring-1 ring-white/5 shrink-0">
         <button
           v-for="period in PERIODS"
           :key="period.value"
           type="button"
           :class="[
-            'py-1.5 px-3 rounded text-xs font-bold transition-colors',
+            'py-2 px-3 rounded text-xs font-bold transition-colors',
             days === period.value
               ? theme.grayscale
                 ? 'bg-white text-from'

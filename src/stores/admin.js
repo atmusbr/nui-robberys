@@ -1,4 +1,4 @@
-import { computed, reactive } from "vue";
+import { reactive } from "vue";
 
 /**
  * Estado do painel de roubos. Singleton reativo (mesmo padrão de theme.js), sem
@@ -80,20 +80,3 @@ export function modeTitle(name) {
   const mode = admin.modes.find((entry) => entry.Name === name);
   return mode?.Title || name || "-";
 }
-
-/**
- * Pontos agrupados por tipo. São 230 numa lista só — sem agrupar, a sidebar vira
- * uma coluna de "Register" indistinguíveis e o admin não acha nada.
- */
-export const pointsByMode = computed(() => {
-  const groups = new Map();
-
-  for (const point of admin.points) {
-    if (!groups.has(point.ModeName)) groups.set(point.ModeName, []);
-    groups.get(point.ModeName).push(point);
-  }
-
-  return [...groups.entries()]
-    .map(([name, points]) => ({ name, title: modeTitle(name), points }))
-    .sort((a, b) => a.title.localeCompare(b.title));
-});

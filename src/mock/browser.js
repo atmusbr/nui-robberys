@@ -297,6 +297,8 @@ if (import.meta.env.DEV && isBrowser()) {
     send,
     open,
     close: () => send("AdminClose"),
+    updatePoint: (point) => send("PointUpdated", clone(point)),
+    removePoint: (id) => send("PointRemoved", id),
     points: () => open("points"),
     modes: () => open("modes"),
     live: () => open("live"),
