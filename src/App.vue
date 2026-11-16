@@ -1,4 +1,6 @@
 <script setup>
+import { useNuiEvent } from "@composables/useNuiEvent";
+import { notify } from "@stores/notifications";
 /**
  * Casca do painel de roubos. Ao contrário dos demais resources deste projeto, aqui
  * não há fluxo de jogador — o `robberys` nunca teve NUI, e o que estamos
@@ -25,6 +27,11 @@ onMounted(() => {
     // exigido resolvem nome e imagem por aqui, sem callback dedicado.
     items: { variable: "items", default: {} },
   });
+});
+
+useNuiEvent("Notify", (payload) => {
+  const { Title, Message, Type } = payload ?? {};
+  if (Message) notify({ type: Type, title: Title, text: Message });
 });
 </script>
 

@@ -8,6 +8,18 @@ import isBrowser from "@utils/isBrowser";
 import { admin } from "@stores/admin";
 
 if (import.meta.env.DEV && isBrowser()) {
+
+  const notifyResult = (success, message, result = success) => {
+    if (message) {
+      window.postMessage({
+        Action: "Notify",
+        Payload: { Title: success ? "Sucesso" : "Atenção", Message: message, Type: success ? "verde" : "amarelo" },
+      }, "*");
+    }
+
+    return result;
+  };
+
   const RESOURCE = "robberys";
   const THEME_URL = "https://cdn.atmus.dev.br/theme.json";
   const BACKGROUND_URL = "https://cdn.atmus.dev.br/background-blur.jpg";
@@ -110,8 +122,8 @@ if (import.meta.env.DEV && isBrowser()) {
     AdminClose: () => true,
 
     SavePoint: (body) => {
-      if (!body.ModeName) return { Success: false, Message: "Escolha um tipo de roubo válido." };
-      if (!body.Coords) return { Success: false, Message: "Defina a localização do ponto." };
+      if (!body.ModeName) return notifyResult(false, "Escolha um tipo de roubo válido.");
+      if (!body.Coords) return notifyResult(false, "Defina a localização do ponto.");
 
       const point = { ...body, Id: body.Id || Math.max(0, ...points.map((p) => p.Id)) + 1 };
       const index = points.findIndex((p) => p.Id === point.Id);
@@ -119,7 +131,7 @@ if (import.meta.env.DEV && isBrowser()) {
       if (index >= 0) points.splice(index, 1, point);
       else points.push(point);
 
-      return { Success: true, Message: "Ponto salvo.", Point: clone(point) };
+      return notifyResult(true, "Ponto salvo.", clone(point));
     },
 
     DeletePoint: (body) => {
@@ -133,17 +145,17 @@ if (import.meta.env.DEV && isBrowser()) {
 
     SaveMode: (body) => {
       if (!String(body.Name || "").trim()) {
-        return { Success: false, Message: "Informe o identificador do tipo." };
+        return notifyResult(false, "Informe o identificador do tipo.");
       }
 
       const existing = modes.find((m) => m.Name === body.Name);
 
       if (!body.Id && existing) {
-        return { Success: false, Message: "Já existe um tipo com esse identificador." };
+        return notifyResult(false, "Já existe um tipo com esse identificador.");
       }
 
       if (Number(body.MoneyMax) < Number(body.MoneyMin)) {
-        return { Success: false, Message: "O valor máximo não pode ser menor que o mínimo." };
+        return notifyResult(false, "O valor máximo não pode ser menor que o mínimo.");
       }
 
       const mode = {
@@ -155,21 +167,21 @@ if (import.meta.env.DEV && isBrowser()) {
       if (existing) modes.splice(modes.indexOf(existing), 1, mode);
       else modes.push(mode);
 
-      return { Success: true, Message: existing ? "Tipo atualizado." : "Tipo criado.", Mode: clone(mode) };
+      return notifyResult(true, existing ? "Tipo atualizado." : "Tipo criado.", clone(mode));
     },
 
     DeleteMode: (body) => {
       const name = typeof body === "string" ? body : body?.Name;
       const mode = modes.find((m) => m.Name === name);
-      if (!mode) return { Success: false, Message: "Tipo não encontrado." };
+      if (!mode) return notifyResult(false, "Tipo não encontrado.");
 
       const using = points.filter((p) => p.ModeName === name).length;
       if (using > 0) {
-        return { Success: false, Message: `Existem ${using} ponto(s) usando esse tipo.` };
+        return notifyResult(false, `Existem ${using} ponto(s) usando esse tipo.`);
       }
 
       modes = modes.filter((m) => m.Name !== name);
-      return { Success: true, Message: "Tipo removido." };
+      return notifyResult(true, "Tipo removido.");
     },
 
     SaveModel: (body) => {
@@ -179,7 +191,7 @@ if (import.meta.env.DEV && isBrowser()) {
       if (index >= 0) models.splice(index, 1, model);
       else models.push(model);
 
-      return { Success: true, Message: "Modelo salvo.", Model: clone(model) };
+      return notifyResult(true, "Modelo salvo.", clone(model));
     },
 
     DeleteModel: (body) => {
@@ -190,11 +202,11 @@ if (import.meta.env.DEV && isBrowser()) {
 
     SaveSettings: (body) => {
       if (Number(body.ZoneRadius) <= 0 || Number(body.InteractionDistance) <= 0) {
-        return { Success: false, Message: "Raio e distância precisam ser maiores que zero." };
+        return notifyResult(false, "Raio e distância precisam ser maiores que zero.");
       }
 
       Object.assign(settings, body);
-      return { Success: true, Message: "Configurações salvas.", Settings: clone(settings) };
+      return notifyResult(true, "Configurações salvas.", clone(settings));
     },
 
     PlayerName: (body) => ({ Passport: Number(body?.Passport) || 1, Name: "Felipe Medeiros" }),

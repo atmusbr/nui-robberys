@@ -47,17 +47,13 @@ async function save() {
   try {
     const response = await fetchNui("SaveModel", JSON.parse(JSON.stringify(draft)));
 
-    if (!response?.Success) {
-      notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível salvar." });
-      return;
-    }
+    if (!response) return;
 
-    const index = admin.models.findIndex((entry) => entry.Id === response.Model.Id);
-    if (index >= 0) admin.models.splice(index, 1, response.Model);
-    else admin.models.push(response.Model);
+    const index = admin.models.findIndex((entry) => entry.Id === response.Id);
+    if (index >= 0) admin.models.splice(index, 1, response);
+    else admin.models.push(response);
 
     Object.assign(draft, { Model: "", ModeName: "", Enabled: true });
-    notify({ type: "verde", title: "Tudo certo", text: response.Message });
   } finally {
     saving.value = false;
   }
@@ -78,9 +74,9 @@ async function remove(entry) {
 async function toggle(entry) {
   const response = await fetchNui("SaveModel", { ...entry, Enabled: !entry.Enabled });
 
-  if (response?.Success) {
+  if (response) {
     const index = admin.models.findIndex((item) => item.Id === entry.Id);
-    if (index >= 0) admin.models.splice(index, 1, response.Model);
+    if (index >= 0) admin.models.splice(index, 1, response);
   }
 }
 </script>

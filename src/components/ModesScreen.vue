@@ -175,14 +175,10 @@ async function save() {
   try {
     const response = await fetchNui("SaveMode", JSON.parse(JSON.stringify(form)));
 
-    if (!response?.Success) {
-      notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível salvar." });
-      return;
-    }
+    if (!response) return;
 
-    upsertMode(response.Mode);
-    setForm(response.Mode);
-    notify({ type: "verde", title: "Tudo certo", text: response.Message });
+    upsertMode(response);
+    setForm(response);
   } finally {
     saving.value = false;
   }
@@ -193,8 +189,7 @@ async function confirmDelete() {
   try {
     const response = await fetchNui("DeleteMode", form.Name);
 
-    if (!response?.Success) {
-      notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível excluir." });
+    if (!response) {
       showDelete.value = false;
       return;
     }
@@ -202,7 +197,6 @@ async function confirmDelete() {
     removeModeLocal(form.Name);
     showDelete.value = false;
     cancel();
-    notify({ type: "verde", title: "Tudo certo", text: response.Message });
   } finally {
     deleting.value = false;
   }

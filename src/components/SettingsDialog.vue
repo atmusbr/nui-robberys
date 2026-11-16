@@ -5,7 +5,6 @@
  */
 import { reactive, ref, watch } from "vue";
 import fetchNui from "@utils/fetchNui";
-import { notify } from "@stores/notifications";
 import { admin } from "@stores/admin";
 import Dialog from "@components/Dialog.vue";
 import Input from "@components/Input.vue";
@@ -36,13 +35,9 @@ async function save() {
   try {
     const response = await fetchNui("SaveSettings", JSON.parse(JSON.stringify(form)));
 
-    if (!response?.Success) {
-      notify({ type: "vermelho", title: "Atenção", text: response?.Message || "Não foi possível salvar." });
-      return;
-    }
+    if (!response) return;
 
-    admin.settings = response.Settings || admin.settings;
-    notify({ type: "verde", title: "Tudo certo", text: response.Message });
+    admin.settings = response || admin.settings;
     emit("close");
   } finally {
     saving.value = false;
